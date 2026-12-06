@@ -118,7 +118,7 @@
     #team-details.is-open { display: block; }
     #quit-btn { justify-self: end; }
   }
-  #create-btn { width: 100%; margin-top: 10px; padding: 10px; border: 1px solid #ff99c9; border-radius: 8px; background: #4a1d46; color: #fff; cursor: pointer; }
+  #create-btn { width: 100%; margin-top: 10px, 0; padding: 10px; border: 1px solid #ff99c9; border-radius: 8px; background: #4a1d46; color: #fff; cursor: pointer; }
   #editor { display: none; position: fixed; z-index: 20; inset: 24px; background: rgba(23, 12, 35, 0.985); border: 2px solid #67d7f7; border-radius: 16px; box-shadow: 0 20px 70px rgba(0,0,0,.55); overflow: hidden; }
   #editor-top { height: 72px; display: flex; align-items: center; gap: 12px; padding: 10px 14px; background: linear-gradient(90deg, #26365c, #633466); border-bottom: 2px solid #67d7f7; }
   #editor h2 { color: #fff; margin: 0 12px 0 0; font-size: 20px; }
@@ -866,8 +866,8 @@ function startGame() {
   score = 0; combo = 0; judgeTxt = '';
   flash = new Array(0, 0, 0, 0);
   heldKeys = new Array(false, false, false, false);
+  clearRewardClaimed = false;
   document.getElementById('score').textContent = '0';
-  document.getElementById('ability-alert').textContent = '';
 
   if (customBuf && selectedSong !== 'custom') {
     if (customSrc) { try { customSrc.stop(); } catch (e) {} }
@@ -1107,6 +1107,14 @@ function loop() {
   if (left === 0 && now > 3) {
     const grade = getScoreGrade(score);
     recordPersonalBest(score, selectedSong);
+
+    if (!clearRewardClaimed) {
+      clearRewardClaimed = true;
+      crystals += 500;
+      saveGachaData();
+      updateCharacterUI();
+    }
+
     ctx.fillStyle = 'rgba(11,14,23,0.9)';
     ctx.fillRect(0, 0, 400, 700);
     ctx.fillStyle = '#33ddff';
@@ -1115,6 +1123,9 @@ function loop() {
     ctx.fillStyle = '#fff';
     ctx.font = '20px sans-serif';
     ctx.fillText('Score: ' + score, 200, 365);
+    ctx.fillStyle = '#ffe66d';
+    ctx.font = 'bold 18px sans-serif';
+    ctx.fillText('+500 CRYSTALS', 200, 400);
 return;
 }
 requestAnimationFrame(loop);
