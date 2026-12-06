@@ -1,25 +1,1347 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
-    <link rel="stylesheet" href="style.css">
-    
+<meta charset="UTF-8">
+<title>SEKAI-LITE</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fredoka+One&display=swap');
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  body { background: linear-gradient(135deg, #26051f 0%, #ff86c8 48%, #ffd1e8 100%); color: #fff4fa; font-family: 'Fredoka One', 'Trebuchet MS', sans-serif; height: 100vh; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+  button, input, select, textarea { font-family: 'Fredoka One', 'Trebuchet MS', sans-serif; }
+  #menu { position: fixed; inset: 0; display: grid; grid-template-columns: minmax(190px, 230px) minmax(360px, 420px) minmax(190px, 230px); grid-template-areas: "gacha menu-center team"; gap: 18px; align-items: center; justify-content: center; padding: 18px; overflow: auto; background: radial-gradient(circle at 50% 30%, #ffabd2 0%, #e84fa4 48%, #2b071e 100%); }
+  #menu-center { width: 100%; padding: 22px; text-align: center; background: rgba(48, 12, 55, 0.92); border: 2px solid #ffb0d7; border-radius: 14px; box-shadow: 0 18px 60px rgba(255, 85, 170, 0.35); }
+  h1 { color: #ff8cc6; letter-spacing: 2px; margin-bottom: 14px; text-shadow: 0 0 18px rgba(255, 140, 198, 0.7); }
+  .song-btn { width: 100%; background: #321a3b; border: 1px solid #a85d8d; color: #fff; padding: 10px 14px; border-radius: 8px; cursor: pointer; text-align: left; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+  .song-btn.active { border-color: #ff55aa; background: #62204f; }
+  #best-score-display { margin: 0 0 10px; color: #ffe66d; font-size: 13px; font-weight: 800; }
+  .badge { font-size: 11px; padding: 3px 7px; border-radius: 5px; background: #ff55aa; font-weight: bold; }
+  .row { display: flex; justify-content: space-between; margin: 12px 0; font-size: 14px; }
+  .upload { border: 1px dashed #e889b8; padding: 8px; border-radius: 8px; font-size: 12px; margin-bottom: 12px; }
+  #start-btn { width: 100%; padding: 12px; font-size: 18px; font-weight: bold; border: none; border-radius: 8px; background: linear-gradient(90deg, #ff55aa, #ff99c9); color: #3a0b29; cursor: pointer; }
+  #game { display: none; position: fixed; inset: 0; grid-template-columns: 220px minmax(280px, 400px) 220px; grid-template-rows: 52px minmax(0, 1fr); grid-template-areas: "hud hud quit" "gacha chart team"; gap: 14px; align-items: center; justify-content: center; padding: 18px; overflow: auto; background: radial-gradient(circle at 50% 35%, #ffabd2 0%, #e84fa4 45%, #2b071e 100%); }
+  canvas { grid-area: chart; display: block; width: min(100%, calc((100vh - 116px) * 0.5714)); height: auto; aspect-ratio: 4 / 7; background: rgba(74, 17, 63, 0.72); border: 2px solid #ffb3d6; border-radius: 10px; box-shadow: 0 0 35px rgba(255, 126, 193, 0.55); touch-action: none; }
+  #hud { grid-area: hud; align-self: center; display: grid; gap: 5px; font-size: 20px; font-weight: bold; color: #fff0f7; text-shadow: 0 2px 8px #6b174c; }
+  #health-track { width: min(240px, 100%); height: 11px; overflow: hidden; border: 1px solid rgba(255,255,255,.8); border-radius: 7px; background: rgba(36, 7, 28, .8); }
+  #health-fill { display: block; width: 100%; height: 100%; background: linear-gradient(90deg, #70eea7, #ffe66d); transition: width .22s ease, background-color .22s ease; }
+  #health-label, #health-ability-label { font-size: 11px; line-height: 1.2; }
+  #health-ability-label { color: #ffe6f3; font-weight: 500; }
+  #ability-alert { min-height: 16px; color: #ffe66d; font-size: 12px; line-height: 1.2; text-shadow: 0 0 9px rgba(255,230,109,.7); }
+  #quit-btn { position: absolute; top: 20px; right: 20px; background: #7d245f; border: 1px solid #ffb3d6; color: #fff; padding: 8px 14px; border-radius: 6px; cursor: pointer; }
+  .side-panel { width: 100%; align-self: center; background: rgba(48, 12, 55, 0.9); border: 1px solid rgba(255, 190, 220, .72); border-radius: 12px; box-shadow: 0 12px 38px rgba(42, 4, 33, .3); overflow: hidden; }
+  #gacha-entry { grid-area: gacha; padding: 0; }
+  #gacha-open { width: 100%; padding: 12px; display: grid; gap: 8px; border: 0; background: transparent; color: #fff; text-align: left; cursor: pointer; }
+  #gacha-open .character-art { aspect-ratio: 1 / 1; }
+  #gacha-open strong { font-size: 19px; }
+  #gacha-screen { display: none; position: fixed; z-index: 15; inset: 0; place-items: center; padding: 16px; background: rgba(25, 5, 23, .76); backdrop-filter: blur(5px); }
+  #gacha-screen.is-open { display: grid; }
+  #gacha-panel { width: min(440px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; padding: 16px; }
+  #gacha-panel { position: relative; }
+  #gacha-panel .character-art { max-height: 260px; aspect-ratio: 4 / 3; }
+  #gacha-panel .gacha-modal-heading { display: flex; justify-content: space-between; align-items: start; gap: 12px; }
+  #gacha-close { padding: 7px 10px; border: 1px solid #ffd1e7; border-radius: 6px; background: #68234f; color: #fff; font-weight: 800; cursor: pointer; }
+  .panel-kicker { color: #ffc2df; font-size: 10px; font-weight: 800; letter-spacing: 1.5px; }
+  .panel-title { margin: 4px 0 10px; color: #fff5fa; font-size: 18px; }
+  .character-art { width: 100%; aspect-ratio: 1 / 1; display: block; object-fit: cover; object-position: 67% center; border: 1px solid rgba(255, 218, 237, .65); border-radius: 8px; background: #f5bb76; }
+  .stars { margin: 8px 0 4px; color: #ffe66d; font-size: 20px; letter-spacing: 2px; text-shadow: 0 0 10px rgba(255, 226, 91, .45); }
+  .character-name { color: #fff; font-size: 15px; font-weight: 800; }
+  .character-caption { margin-top: 3px; color: #eacbdc; font-size: 11px; }
+  .crystal-row { display: flex; justify-content: space-between; margin: 12px 0 8px; color: #fce9f4; font-size: 12px; }
+  .crystal-count { color: #ffe66d; font-weight: 800; }
+  .game-action { width: 100%; padding: 10px 8px; border: 0; border-radius: 7px; background: linear-gradient(90deg, #ff73b9, #ffc267); color: #42112f; font-weight: 900; cursor: pointer; }
+  .game-action:disabled { opacity: .48; cursor: not-allowed; }
+  .game-status { min-height: 28px; margin-top: 7px; color: #ffd7e9; font-size: 11px; line-height: 1.35; }
+  .gacha-rates, .gacha-pity { margin-top: 7px; color: #f4d8e8; font-size: 10px; line-height: 1.45; }
+  .gacha-pity strong { color: #ffe66d; }
+  .gacha-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .gacha-buttons .game-action { padding: 9px 5px; font-size: 11px; }
+  .pull-history-title { margin-top: 10px; }
+  #pull-results { display: grid; grid-template-columns: 1fr; gap: 4px; max-height: 104px; overflow-y: auto; margin-top: 7px; }
+  .pull-result, .collection-entry { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 8px; border-left: 3px solid #b8a5ba; background: rgba(255,255,255,.07); color: #fff5fa; font-size: 11px; }
+  .collection-entry { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; }
+  .collection-ability { grid-column: 1 / -1; color: #f3d9e8; font-size: 10px; }
+  .collection-lead { padding: 4px 6px; border: 1px solid rgba(255, 209, 231, .7); border-radius: 5px; background: #68234f; color: #fff; font-size: 9px; font-weight: 800; cursor: pointer; }
+  .collection-lead:disabled { border-color: #ffe66d; color: #ffe66d; cursor: default; }
+  #team-meta { line-height: 1.6; }
+  .pull-result.reveal { opacity: 0; animation: pull-reveal .36s ease-out both; }
+  @keyframes pull-reveal { from { opacity: 0; transform: translateY(10px) scale(.96); } to { opacity: 1; transform: translateY(0) scale(1); } }
+  #summon-animation { display: none; position: absolute; z-index: 3; inset: 0; place-items: center; align-content: center; gap: 10px; border-radius: 12px; background: rgba(25, 5, 23, .9); color: #fff; text-align: center; pointer-events: none; }
+  #summon-animation.is-active { display: grid; animation: summon-flash .42s ease-out both; }
+  #summon-animation[data-rarity="5"] { color: #ffe66d; }
+  #summon-animation[data-rarity="4"] { color: #e4a0ff; }
+  #summon-animation[data-rarity="3"] { color: #8ed8ff; }
+  .summon-orbit { width: 88px; aspect-ratio: 1; border: 5px solid currentColor; border-right-color: transparent; border-radius: 50%; box-shadow: 0 0 24px currentColor; animation: summon-spin .7s ease-in-out infinite; }
+  #summon-animation-label { font-size: 19px; font-weight: 900; }
+  #summon-animation-stars { font-size: 22px; letter-spacing: 3px; }
+  @keyframes summon-spin { to { transform: rotate(360deg) scale(1.08); } }
+  @keyframes summon-flash { from { opacity: 0; } 35% { opacity: 1; } to { opacity: 1; } }
+  .rarity-5 { border-color: #ffe66d; }
+  .rarity-4 { border-color: #d78cff; }
+  .rarity-3 { border-color: #79caff; }
+  .drop-stars { flex: 0 0 auto; color: #ffe66d; }
+  #collection-list { display: grid; gap: 5px; margin-top: 10px; max-height: 220px; overflow-y: auto; }
+  #team-meta { color: #f3d9e8; font-size: 11px; line-height: 1.5; }
+  #team-meta strong { color: #ffe66d; }
+  #collection-empty { color: #f3d9e8; font-size: 12px; line-height: 1.5; }
+  .duplicate-shards { margin-top: 8px; color: #f3d9e8; font-size: 11px; }
+  #team-panel { grid-area: team; padding: 12px; }
+  #team-open { width: 100%; padding: 11px 8px; border: 1px solid #ffd1e7; border-radius: 7px; background: #68234f; color: #fff; font-weight: 900; cursor: pointer; }
+  #team-details { display: none; margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(255, 205, 230, .3); }
+  #team-details.is-open { display: block; }
+  #team-empty { color: #f3d9e8; font-size: 12px; line-height: 1.5; }
+  #team-character { display: none; }
+  #team-character .character-art { aspect-ratio: 4 / 3; }
+  #team-stage { margin: 8px 0; color: #ffe66d; font-size: 12px; font-weight: 800; }
+  #menu #team-panel { max-height: calc(100vh - 36px); overflow-y: auto; }
+  @media (max-width: 780px) {
+    #menu { grid-template-columns: minmax(155px, 210px) minmax(280px, 420px); grid-template-areas: "gacha menu-center" "team team"; gap: 10px; align-content: center; padding: 12px; }
+    #menu-center { padding: 18px; }
+    #menu #team-panel { max-width: 440px; justify-self: center; }
+    #menu #team-details.is-open { display: grid; grid-template-columns: minmax(130px, 180px) 1fr; gap: 12px; align-items: start; }
+  }
+  @media (max-width: 520px) {
+    #menu { grid-template-columns: minmax(0, 1fr); grid-template-areas: "menu-center" "gacha" "team"; align-content: start; justify-items: center; padding: 10px; }
+    #menu-center { max-width: 420px; padding: 16px; }
+    #menu #team-panel { max-width: 360px; }
+    #menu #team-details.is-open { display: block; }
+  }
+  @media (max-width: 780px) {
+    #game { grid-template-columns: minmax(155px, 210px) minmax(260px, 400px); grid-template-rows: 45px auto auto; grid-template-areas: "hud quit" "gacha chart" "team team"; gap: 10px; padding: 12px; }
+    #quit-btn { position: static; grid-area: quit; justify-self: end; }
+    #team-panel { max-width: 440px; justify-self: center; }
+    #team-details.is-open { display: grid; grid-template-columns: minmax(130px, 180px) 1fr; gap: 12px; align-items: start; }
+  }
+  @media (max-width: 520px) {
+    #game { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto auto auto; grid-template-areas: "hud" "chart" "gacha" "team" "quit"; align-content: start; justify-items: center; padding: 10px; }
+    #hud { width: 100%; }
+    canvas { width: min(100%, calc((100vh - 350px) * 0.5714), 340px); }
+    #team-panel { max-width: 360px; }
+    #team-details.is-open { display: block; }
+    #quit-btn { justify-self: end; }
+  }
+  #create-btn { width: 100%; margin-top: 10px; padding: 10px; border: 1px solid #ff99c9; border-radius: 8px; background: #4a1d46; color: #fff; cursor: pointer; }
+  #editor { display: none; position: fixed; z-index: 20; inset: 24px; background: rgba(23, 12, 35, 0.985); border: 2px solid #67d7f7; border-radius: 16px; box-shadow: 0 20px 70px rgba(0,0,0,.55); overflow: hidden; }
+  #editor-top { height: 72px; display: flex; align-items: center; gap: 12px; padding: 10px 14px; background: linear-gradient(90deg, #26365c, #633466); border-bottom: 2px solid #67d7f7; }
+  #editor h2 { color: #fff; margin: 0 12px 0 0; font-size: 20px; }
+  #editor input, #editor select { background: #20243a; border: 1px solid #67a6c7; color: #fff; border-radius: 6px; padding: 8px; }
+  #editor input[type="text"] { width: 180px; }
+  #editor input[type="number"] { width: 82px; }
+  #editor button { background: #67d7f7; color: #17233e; border: none; border-radius: 6px; padding: 8px 11px; cursor: pointer; font-weight: bold; }
+  #editor button.pink { background: #ff87c3; }
+  #editor button.danger { background: #ff6f78; }
+  #editor-body { height: calc(100% - 72px); display: grid; grid-template-columns: 210px 1fr 220px; }
+  #editor-tools, #editor-info { padding: 14px; background: rgba(9, 14, 31, .72); border-right: 1px solid #49617d; }
+  #editor-info { border-right: none; border-left: 1px solid #49617d; }
+  .tool-section { margin-bottom: 14px; }
+  .tool-section label { display: block; color: #a9c5df; font-size: 12px; margin: 7px 0 4px; }
+  #chart-grid { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); height: 100%; overflow-y: auto; background: repeating-linear-gradient(0deg, rgba(255,255,255,.035) 0, rgba(255,255,255,.035) 40px, rgba(103,215,247,.12) 41px, rgba(103,215,247,.12) 42px); }
+  .lane-column { position: relative; border-left: 1px solid rgba(103,215,247,.24); min-height: 720px; }
+  .lane-column:last-child { border-right: 1px solid rgba(103,215,247,.24); }
+  .lane-label { position: sticky; top: 0; z-index: 3; height: 34px; display: grid; place-items: center; background: rgba(24, 38, 62, .95); color: #67d7f7; font-weight: bold; }
+  .editor-note { position: absolute; left: 8px; right: 8px; height: 22px; border-radius: 5px; background: linear-gradient(90deg, #55cef1, #98edf7); border: 2px solid #dffcff; color: #17304d; font-size: 11px; text-align: center; line-height: 18px; cursor: pointer; box-shadow: 0 3px 10px rgba(85,206,241,.35); }
+  .editor-note.hold { background: linear-gradient(90deg, #ff77b7, #ffc1dd); border-color: #ffe2ef; }
+  #chart-list { height: calc(100% - 28px); overflow-y: auto; background: rgba(255,255,255,.05); border-radius: 8px; padding: 8px; font-size: 12px; line-height: 1.6; }
+  #editor-preview { display: none; position: absolute; z-index: 5; inset: 72px 0 0; place-items: center; background: rgba(12, 8, 26, .82); backdrop-filter: blur(4px); }
+  #editor-preview.is-open { display: grid; }
+  #editor-preview-shell { position: relative; display: grid; justify-items: center; gap: 8px; }
+  #editor-preview-canvas { width: min(400px, calc(100vw - 48px), calc((100vh - 150px) * .5714)); height: auto; aspect-ratio: 4 / 7; border: 2px solid #67d7f7; border-radius: 10px; background: #35102f; box-shadow: 0 18px 55px rgba(103,215,247,.25); }
+  #editor-preview-bar { display: flex; align-items: center; gap: 10px; color: #dffcff; font-size: 12px; }
+</style>
 </head>
 <body>
-    <button class="accordion">Section 1</button>
-<div class="panel">
-<p>Lorem ipsum...</p>
+
+<div id="menu">
+  <aside id="gacha-entry" class="side-panel">
+    <button id="gacha-open" type="button" aria-haspopup="dialog" onclick="openGacha()">
+      <span class="panel-kicker">FEATURED BANNER</span>
+      <img id="gacha-entry-image" class="character-art" src="adachiRei1.jpg" alt="">
+      <strong>UTAU char</strong>
+      <span class="character-caption">Random character pulls · Rei rate-up</span>
+    </button>
+  </aside>
+  <aside id="team-panel" class="side-panel" aria-label="Team and characters">
+    <button id="team-open" type="button" aria-expanded="false" onclick="toggleTeam()">TEAM / CHARACTERS</button>
+    <div id="team-details">
+      <div id="team-meta"></div>
+      <div id="collection-empty">No characters yet. Try a pull on the featured banner.</div>
+      <div id="collection-list"></div>
+      <div id="team-character">
+        <img id="team-character-image" class="character-art" src="adachiRei1.jpg" alt="Adachi Rei">
+        <div class="character-name">Adachi Rei</div>
+        <div id="team-stage">STAGE 1 · AWAKENED</div>
+        <button id="upgrade-btn" class="game-action" onclick="upgradeCharacter()">UPGRADE · 300</button>
+        <div class="game-status" id="team-status" aria-live="polite">Upgrade to reveal her next form.</div>
+      </div>
+      <div id="duplicate-shards" class="duplicate-shards"></div>
+    </div>
+  </aside>
+  <section id="menu-center">
+  <h1>SEKAI // LITE</h1>
+  <div id="best-score-display">INTENSE BEST · 0</div>
+  <button class="song-btn active" onclick="pickSong(this, 'intense')">
+    <span><b>The Intense Voice of Miku</b><br><small>200 BPM</small></span>
+    <span class="badge">MASTER 34</span>
+  </button>
+  <button class="song-btn" onclick="pickSong(this, 'sayonara')">
+    <span><b>Sayo-nara (DDLC)</b><br><small>125 BPM Glitch</small></span>
+    <span class="badge" style="background:#8855ff">EXPERT 27</span>
+  </button>
+  <button class="song-btn" onclick="pickSong(this, 'badapple')">
+    <span><b>Bad Apple!!</b><br><small>138 BPM</small></span>
+    <span class="badge" style="background:#33bb88">EXPERT 26</span>
+  </button>
+  <button class="song-btn" onclick="pickSong(this, 'poempanic')">
+    <span><b>Poem Panic!</b><br><small>DDLC Remix</small></span>
+    <span class="badge" style="background:#ff78a8">EXPERT 29</span>
+  </button>
+  <div class="upload">Custom MP3/WAV: <input type="file" id="audio-upload" accept="audio/*"></div>
+  <div class="row">
+    <span>Speed: <b id="spd-txt">9.5</b></span>
+    <input type="range" min="5" max="15" step="0.5" value="9.5" oninput="noteSpeed=+this.value;document.getElementById('spd-txt').textContent=this.value">
+  </div>
+  <button id="start-btn" onclick="startGame()">LIVE START</button>
+  <p style="margin-top:10px;font-size:12px;color:#8fa4c8">Keys: 1 / 2 / 3 / 4 — hold long notes</p>
+  <button id="create-btn" onclick="openEditor()">CREATE YOUR OWN LEVEL</button>
+  <div id="editor">
+    <div id="editor-top">
+      <h2>CHART EDITOR</h2>
+      <input id="level-name" type="text" value="My Custom Level">
+      <label>BPM <input id="level-bpm" type="number" min="60" max="300" value="140"></label>
+      <input id="editor-music" type="file" accept="audio/*,.mp3,.wav,.ogg,.opus,.m4a,.aac,.flac,.weba,.wma,.aiff,.aif,.caf" hidden>
+      <button onclick="document.getElementById('editor-music').click()">ADD MUSIC</button>
+      <button id="preview-btn" onclick="toggleEditorPreview()">PREVIEW</button>
+      <span id="editor-music-name" style="font-size:12px;color:#bdeeff">No music</span>
+      <button class="pink" onclick="saveCustomLevel()">SAVE &amp; PLAY</button>
+      <button onclick="closeEditor()">CLOSE</button>
+    </div>
+    <div id="editor-body">
+      <aside id="editor-tools">
+        <div class="tool-section"><strong>NOTE TYPE</strong></div>
+        <div class="tool-section">
+          <label>Lane</label>
+          <select id="level-lane"><option value="0">1 — Lane 1</option><option value="1">2 — Lane 2</option><option value="2">3 — Lane 3</option><option value="3">4 — Lane 4</option></select>
+          <label>Time (seconds)</label>
+          <input id="level-time" type="number" step="0.1" min="0" value="2.0">
+          <label>Hold duration</label>
+          <input id="level-duration" type="number" step="0.1" min="0" value="0">
+        </div>
+        <div class="tool-section">
+          <button onclick="addChartNote()">ADD NOTE</button>
+          <button class="danger" onclick="removeLastNote()">UNDO</button>
+        </div>
+      </aside>
+      <main id="chart-grid">
+        <div class="lane-column"><div class="lane-label">1</div></div>
+        <div class="lane-column"><div class="lane-label">2</div></div>
+        <div class="lane-column"><div class="lane-label">3</div></div>
+        <div class="lane-column"><div class="lane-label">4</div></div>
+      </main>
+      <aside id="editor-info">
+        <strong>CHART</strong>
+        <div id="chart-list">No notes yet.</div>
+      </aside>
+    </div>
+    <div id="editor-preview">
+      <div id="editor-preview-shell">
+        <canvas id="editor-preview-canvas" width="400" height="700"></canvas>
+        <div id="editor-preview-bar"><strong>AUTOPLAY PREVIEW</strong><span id="editor-preview-time">0.0s</span></div>
+      </div>
+    </div>
+  </div>
+  </section>
 </div>
-<button class="accordion">Section 2</button>
-<div class="panel">
-<p>Lorem ipsum...</p>
+
+<div id="gacha-screen" role="dialog" aria-modal="true" aria-labelledby="gacha-title" onclick="closeGacha()">
+  <section id="gacha-panel" class="side-panel" onclick="event.stopPropagation()">
+    <div class="gacha-modal-heading">
+      <div>
+        <div class="panel-kicker">FEATURED GACHA</div>
+        <h2 id="gacha-title" class="panel-title">UTAU char</h2>
+      </div>
+      <button id="gacha-close" type="button" aria-label="Close gacha" onclick="closeGacha()">CLOSE</button>
+    </div>
+    <img id="gacha-character-image" class="character-art" src="adachiRei1.jpg" alt="Adachi Rei, featured five-star character">
+    <div class="stars" aria-label="5 stars">★★★★★</div>
+    <div class="character-name">Adachi Rei</div>
+    <div class="character-caption">Featured character · 5-star · 50% rate-up</div>
+    <div class="crystal-row"><span>CRYSTALS</span><span class="crystal-count" id="crystal-count">500</span></div>
+    <div class="gacha-buttons">
+      <button id="summon-btn" class="game-action" onclick="summonCharacter(1)">1 PULL · 300</button>
+      <button id="summon-ten-btn" class="game-action" onclick="summonCharacter(10)">10 PULL · 3,000</button>
+    </div>
+    <div class="gacha-rates">Base rates: 5★ 3% · 4★ 17% · 3★ 80%</div>
+    <div id="gacha-pity" class="gacha-pity">5★ pity: <strong>0 / 50</strong></div>
+    <div class="game-status" id="gacha-status" aria-live="polite">Pull for a chance at the featured Rei.</div>
+    <div class="panel-kicker pull-history-title">PULL HISTORY</div>
+    <div id="pull-results" aria-live="polite"></div>
+    <div id="summon-animation" data-rarity="3" role="status" aria-live="polite">
+      <div class="summon-orbit"></div>
+      <div id="summon-animation-label">SUMMONING</div>
+      <div id="summon-animation-stars">★★★</div>
+    </div>
+  </section>
 </div>
-<button class="accordion">Section 3</button>
-<div class="panel">
-<p>Lorem ipsum...</p>
+
+<div id="game">
+  <div id="hud">
+    <div>SCORE: <span id="score">0</span></div>
+    <div id="health-track" role="progressbar" aria-label="Health" aria-valuemin="0" aria-valuemax="3000" aria-valuenow="3000"><span id="health-fill"></span></div>
+    <div id="health-label">HP: 3,000 / 3,000</div>
+    <div id="health-ability-label">No active character ability</div>
+    <div id="ability-alert" aria-live="polite"></div>
+  </div>
+  <button id="quit-btn" onclick="stopGame()">EXIT</button>
+  <canvas id="c" width="400" height="700"></canvas>
 </div>
-    <script src="acc.js"></script>
+
+<audio id="poem-panic-audio" src="06 Poem Panic!.mp3" preload="auto"></audio>
+
+<script>
+const c = document.getElementById('c');
+const ctx = c.getContext('2d');
+const KEYS = 'Digit1,Digit2,Digit3,Digit4'.split(',');
+const LABELS = '1,2,3,4'.split(',');
+const HIT_Y = 605;
+const LANE_W = 100;
+const BASE_HEALTH = 3000;
+
+let selectedSong = 'intense';
+let noteSpeed = 9.5;
+let audioCtx = null;
+let customBuf = null;
+let poemPanicBuf = null;
+let customSrc = null;
+let playing = false;
+let startTime = 0;
+let notes = new Array();
+let flash = new Array(0, 0, 0, 0);
+let score = 0;
+let combo = 0;
+let judgeTxt = '';
+let judgeCol = '#fff';
+let judgeTime = 0;
+let heldKeys = new Array(false, false, false, false);
+let musicNodes = [];
+let musicGain = null;
+let musicTimer = null;
+let customChart = [];
+let editorMusicBuf = null;
+let editorMusicName = '';
+let editorPreviewSrc = null;
+let editorPreviewStart = 0;
+let levelMusicSrc = null;
+const characterPool = [
+  { id: 'adachi', name: 'Adachi Rei', rarity: 5, featured: true, ability: { label: '+700 max HP', maxHealthBonus: 700, activeHeal: 700 } },
+  { id: 'mika', name: 'Mika Hoshino', rarity: 5, ability: { label: 'Perfects restore 80 HP', perfectHeal: 80, activeHeal: 500 } },
+  { id: 'ren', name: 'Ren Kurosawa', rarity: 5, ability: { label: 'Misses deal 50 less damage', missReduction: 50, activeMissReduction: 100 } },
+  { id: 'yuki', name: 'Yuki Amai', rarity: 4, ability: { label: '+300 max HP', maxHealthBonus: 300, activeHeal: 300 } },
+  { id: 'kaito', name: 'Kaito Minase', rarity: 4, ability: { label: 'Hold notes restore 100 HP', holdHeal: 100, activeHeal: 400 } },
+  { id: 'nana', name: 'Nana Tsuki', rarity: 4, ability: { label: 'Greats restore 50 HP', greatHeal: 50, activeHeal: 350 } },
+  { id: 'ame', name: 'Ame Ito', rarity: 3, ability: { label: 'Perfects restore 30 HP', perfectHeal: 30, activeHeal: 250 } },
+  { id: 'sora', name: 'Sora Hane', rarity: 3, ability: { label: '+150 max HP', maxHealthBonus: 150, activeHeal: 200 } },
+  { id: 'momo', name: 'Momo Kiri', rarity: 3, ability: { label: 'Flicks restore 60 HP', flickHeal: 60, activeHeal: 300 } }
+];
+
+function loadGachaSave() {
+  try {
+    const saved = JSON.parse(localStorage.getItem('sekaiLiteGacha'));
+    if (saved && typeof saved === 'object') return saved;
+  } catch (error) {}
+  return {};
+}
+
+const savedGacha = loadGachaSave();
+let crystals = Number.isFinite(savedGacha.crystals) ? savedGacha.crystals : 500;
+let personalBests = savedGacha.personalBests && typeof savedGacha.personalBests === 'object' ? savedGacha.personalBests : {};
+let characterCollection = savedGacha.collection && typeof savedGacha.collection === 'object' ? savedGacha.collection : {};
+let pullHistory = Array.isArray(savedGacha.pullHistory) ? savedGacha.pullHistory.slice(-50) : [];
+let activeCharacterId = characterPool.some(function(character) { return character.id === savedGacha.activeCharacterId && characterCollection[character.id]; }) ? savedGacha.activeCharacterId : null;
+let adachiOwned = (characterCollection.adachi || 0) > 0;
+let adachiStage = savedGacha.adachiStage === 2 ? 2 : 1;
+let fiveStarPity = Number.isInteger(savedGacha.fiveStarPity) ? savedGacha.fiveStarPity : 0;
+let featuredGuarantee = Boolean(savedGacha.featuredGuarantee);
+let duplicateShards = Number.isInteger(savedGacha.duplicateShards) ? savedGacha.duplicateShards : 0;
+let clearRewardClaimed = false;
+let gachaRolling = false;
+let health = BASE_HEALTH;
+let maxHealth = BASE_HEALTH;
+let nextAbilityTime = Infinity;
+let missShieldUntil = 0;
+let missShieldReduction = 0;
+let abilityAlertUntil = 0;
+
+function saveGachaData() {
+  try {
+    localStorage.setItem('sekaiLiteGacha', JSON.stringify({
+      crystals,
+      personalBests,
+      collection: characterCollection,
+      pullHistory,
+      activeCharacterId,
+      adachiStage,
+      fiveStarPity,
+      featuredGuarantee,
+      duplicateShards
+    }));
+  } catch (error) {}
+}
+
+function updateBestScoreUI() {
+  const songName = selectedSong === 'custom' ? 'CUSTOM' : selectedSong.toUpperCase();
+  const best = Number(personalBests[selectedSong]) || 0;
+  document.getElementById('best-score-display').textContent = songName + ' BEST · ' + best.toLocaleString();
+}
+
+function recordPersonalBest(finalScore, songId) {
+  const resultSong = songId || selectedSong;
+  const best = Number(personalBests[resultSong]) || 0;
+  if (finalScore <= best) return false;
+  personalBests[resultSong] = finalScore;
+  saveGachaData();
+  updateBestScoreUI();
+  return true;
+}
+
+function updateCharacterUI() {
+  adachiOwned = (characterCollection.adachi || 0) > 0;
+  if (!activeCharacterId) {
+    const firstOwned = characterPool.find(function(character) { return characterCollection[character.id]; });
+    if (firstOwned) activeCharacterId = firstOwned.id;
+  }
+  document.getElementById('crystal-count').textContent = crystals;
+  const imagePath = adachiStage === 1 ? 'adachiRei1.jpg' : 'adachiRei2.jpg';
+  document.getElementById('gacha-character-image').src = imagePath;
+  document.getElementById('gacha-entry-image').src = imagePath;
+  document.getElementById('team-character-image').src = imagePath;
+  document.getElementById('collection-empty').style.display = Object.keys(characterCollection).length ? 'none' : 'block';
+  document.getElementById('team-character').style.display = adachiOwned ? 'block' : 'none';
+  document.getElementById('team-stage').textContent = 'STAGE ' + adachiStage + (adachiStage === 1 ? ' · AWAKENED' : ' · EVOLVED');
+  document.getElementById('upgrade-btn').disabled = !adachiOwned || adachiStage > 1 || crystals < 300;
+  document.getElementById('upgrade-btn').textContent = adachiStage > 1 ? 'MAX STAGE' : 'UPGRADE · 300';
+  document.getElementById('summon-btn').disabled = gachaRolling || crystals < 300;
+  document.getElementById('summon-ten-btn').disabled = gachaRolling || crystals < 3000;
+  document.getElementById('gacha-pity').innerHTML = '5★ pity: <strong>' + fiveStarPity + ' / 50</strong>' + (featuredGuarantee ? ' · featured guaranteed' : '');
+
+  const collectionList = document.getElementById('collection-list');
+  collectionList.replaceChildren();
+  characterPool.filter(function(character) { return characterCollection[character.id]; }).forEach(function(character) {
+    const row = document.createElement('div');
+    row.className = 'collection-entry rarity-' + character.rarity;
+    const name = document.createElement('span');
+    name.textContent = character.name;
+    const count = document.createElement('span');
+    count.textContent = '★'.repeat(character.rarity) + '  ×' + characterCollection[character.id];
+    count.className = 'drop-stars';
+    const ability = document.createElement('span');
+    ability.className = 'collection-ability';
+    ability.textContent = 'Ability: ' + character.ability.label;
+    const leadButton = document.createElement('button');
+    leadButton.className = 'collection-lead';
+    leadButton.textContent = activeCharacterId === character.id ? 'ACTIVE' : 'SET ACTIVE';
+    leadButton.disabled = activeCharacterId === character.id;
+    leadButton.setAttribute('aria-pressed', String(activeCharacterId === character.id));
+    leadButton.addEventListener('click', function() { setActiveCharacter(character.id); });
+    row.append(name, count, leadButton, ability);
+    collectionList.appendChild(row);
+  });
+  const rosterCount = Object.keys(characterCollection).length;
+  const activeCharacter = getActiveCharacter();
+  document.getElementById('team-meta').innerHTML = '<strong>' + rosterCount + ' / ' + characterPool.length + '</strong> characters collected<br>' + (activeCharacter ? 'Active: ' + activeCharacter.name + ' · ' + activeCharacter.ability.label : 'No active character');
+  document.getElementById('duplicate-shards').textContent = 'Duplicate shards: ' + duplicateShards;
+}
+
+function getActiveCharacter() {
+  return characterPool.find(function(character) { return character.id === activeCharacterId && characterCollection[character.id]; }) || null;
+}
+
+function getOwnedCharacters() {
+  return characterPool.filter(function(character) { return characterCollection[character.id]; });
+}
+
+function setActiveCharacter(characterId) {
+  if (!characterCollection[characterId]) return;
+  activeCharacterId = characterId;
+  updateCharacterUI();
+  saveGachaData();
+}
+
+function updateHealthUI() {
+  const percentage = maxHealth ? health / maxHealth * 100 : 0;
+  const activeCharacter = getActiveCharacter();
+  const healthFill = document.getElementById('health-fill');
+  healthFill.style.width = percentage + '%';
+  healthFill.style.background = percentage <= 25 ? '#ff5d70' : 'linear-gradient(90deg, #70eea7, #ffe66d)';
+  const healthTrack = document.getElementById('health-track');
+  healthTrack.setAttribute('aria-valuemax', String(maxHealth));
+  healthTrack.setAttribute('aria-valuenow', String(health));
+  document.getElementById('health-label').textContent = 'HP: ' + health.toLocaleString() + ' / ' + maxHealth.toLocaleString();
+  document.getElementById('health-ability-label').textContent = activeCharacter
+    ? activeCharacter.name + ' ability: ' + activeCharacter.ability.label
+    : 'No active character ability';
+}
+
+function resetHealth() {
+  maxHealth = BASE_HEALTH + getOwnedCharacters().reduce(function(total, character) {
+    return total + (character.ability.maxHealthBonus || 0);
+  }, 0);
+  health = maxHealth;
+  updateHealthUI();
+}
+
+function restoreHealth(amount) {
+  if (amount <= 0 || health <= 0) return 0;
+  const previousHealth = health;
+  health = Math.min(maxHealth, health + amount);
+  updateHealthUI();
+  return health - previousHealth;
+}
+
+function applyMissDamage() {
+  const activeCharacter = getActiveCharacter();
+  const activeReduction = activeCharacter ? activeCharacter.ability.missReduction || 0 : 0;
+  const timedReduction = audioCtx && audioCtx.currentTime - startTime < missShieldUntil ? missShieldReduction : 0;
+  const reduction = Math.min(100, activeReduction + timedReduction);
+  health = Math.max(0, health - Math.max(25, 100 - reduction));
+  updateHealthUI();
+  if (health > 0) return false;
+
+  recordPersonalBest(score, selectedSong);
+  playing = false;
+  stopLevelMusic();
+  if (customSrc) { try { customSrc.stop(); } catch (error) {} customSrc = null; }
+  ctx.fillStyle = 'rgba(11,14,23,0.92)';
+  ctx.fillRect(0, 0, 400, 700);
+  ctx.fillStyle = '#ff6f78';
+  ctx.font = 'bold 34px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('LIVE FAILED', 200, 320);
+  ctx.fillStyle = '#fff';
+  ctx.font = '20px sans-serif';
+  ctx.fillText('Score: ' + score, 200, 365);
+  return true;
+}
+
+function activateRandomAbility(now) {
+  const ownedCharacters = getOwnedCharacters();
+  if (!ownedCharacters.length) {
+    nextAbilityTime = Infinity;
+    return;
+  }
+
+  const character = ownedCharacters[Math.floor(Math.random() * ownedCharacters.length)];
+  const ability = character.ability;
+  const alert = document.getElementById('ability-alert');
+  let message;
+  if (ability.activeMissReduction) {
+    missShieldReduction = ability.activeMissReduction;
+    missShieldUntil = now + 6;
+    message = character.name + ' ability! Miss damage reduced for 6s';
+  } else {
+    const restored = restoreHealth(ability.activeHeal || 0);
+    message = character.name + ' ability! +' + restored + ' HP';
+  }
+  alert.textContent = message;
+  abilityAlertUntil = now + 3;
+  nextAbilityTime = now + 10 + Math.random() * 12;
+}
+
+function rollCharacter(forceFourStar) {
+  const pityCount = fiveStarPity + 1;
+  const fiveStarRate = pityCount >= 50 ? 1 : pityCount >= 40 ? Math.min(1, 0.03 + (pityCount - 39) * 0.06) : 0.03;
+  const roll = Math.random();
+  let rarity = roll < fiveStarRate ? 5 : roll < fiveStarRate + 0.17 ? 4 : 3;
+  if (forceFourStar && rarity === 3) rarity = 4;
+
+  let character;
+  if (rarity === 5 && (featuredGuarantee || Math.random() < 0.5)) {
+    character = characterPool.find(function(item) { return item.featured; });
+    featuredGuarantee = false;
+  } else {
+    const pool = characterPool.filter(function(item) { return item.rarity === rarity && !item.featured; });
+    character = pool[Math.floor(Math.random() * pool.length)];
+    if (rarity === 5) featuredGuarantee = true;
+  }
+
+  if (rarity === 5) fiveStarPity = 0;
+  else fiveStarPity = Math.min(50, fiveStarPity + 1);
+
+  const duplicate = Boolean(characterCollection[character.id]);
+  characterCollection[character.id] = (characterCollection[character.id] || 0) + 1;
+  if (duplicate) duplicateShards += rarity * 10;
+  return Object.assign({}, character, { duplicate });
+}
+
+function recordPullResults(results) {
+  pullHistory.push.apply(pullHistory, results);
+  if (pullHistory.length > 50) pullHistory.splice(0, pullHistory.length - 50);
+}
+
+function showPullResults(revealCount) {
+  const resultList = document.getElementById('pull-results');
+  resultList.replaceChildren();
+  const revealStart = Math.max(0, pullHistory.length - (revealCount || 0));
+  pullHistory.forEach(function(result, index) {
+    const row = document.createElement('div');
+    row.className = 'pull-result rarity-' + result.rarity;
+    if (index >= revealStart) {
+      row.classList.add('reveal');
+      row.style.animationDelay = Math.min((index - revealStart) * 85, 765) + 'ms';
+    }
+    const name = document.createElement('span');
+    name.textContent = result.name + (result.duplicate ? ' · duplicate' : result.featured ? ' · featured!' : '');
+    const stars = document.createElement('span');
+    stars.className = 'drop-stars';
+    stars.textContent = '★'.repeat(result.rarity);
+    row.append(name, stars);
+    resultList.appendChild(row);
+  });
+}
+
+function playSummonAnimation(results) {
+  const animation = document.getElementById('summon-animation');
+  const highestRarity = Math.max.apply(null, results.map(function(result) { return result.rarity; }));
+  animation.dataset.rarity = highestRarity;
+  document.getElementById('summon-animation-label').textContent = results.length === 10 ? '10 PULL REVEAL' : 'SUMMONING';
+  document.getElementById('summon-animation-stars').textContent = '★'.repeat(highestRarity);
+  animation.classList.remove('is-active');
+  void animation.offsetWidth;
+  animation.classList.add('is-active');
+
+  return new Promise(function(resolve) {
+    setTimeout(function() {
+      document.getElementById('summon-animation-label').textContent = highestRarity + '-STAR REVEAL!';
+      setTimeout(function() {
+        animation.classList.remove('is-active');
+        resolve();
+      }, 420);
+    }, 720);
+  });
+}
+
+async function summonCharacter(count) {
+  if (gachaRolling) return;
+  count = count === 10 ? 10 : 1;
+  const cost = count === 10 ? 3000 : 300;
+  if (crystals < cost) {
+    document.getElementById('gacha-status').textContent = 'Not enough crystals. Clear songs to earn more.';
+    return;
+  }
+
+  crystals -= cost;
+  gachaRolling = true;
+  const results = [];
+  for (let index = 0; index < count; index++) {
+    const hasFourStar = results.some(function(result) { return result.rarity >= 4; });
+    results.push(rollCharacter(count === 10 && index === 9 && !hasFourStar));
+  }
+
+  recordPullResults(results);
+  updateCharacterUI();
+  saveGachaData();
+  document.getElementById('gacha-status').textContent = 'Summoning...';
+  await playSummonAnimation(results);
+  showPullResults(results.length);
+  gachaRolling = false;
+  updateCharacterUI();
+  const fiveStarCount = results.filter(function(result) { return result.rarity === 5; }).length;
+  const newRei = results.some(function(result) { return result.id === 'adachi' && !result.duplicate; });
+  document.getElementById('gacha-status').textContent = fiveStarCount
+    ? fiveStarCount + ' five-star drop' + (fiveStarCount > 1 ? 's' : '') + '!'
+    : count === 10 ? '10-pull complete. One 4★ or better guaranteed.' : results[0].name + ' joined the roster.';
+  if (newRei) document.getElementById('team-status').textContent = 'Adachi Rei joined your team. Upgrade to reveal her next form.';
+  else if (results.some(function(result) { return result.id === 'adachi'; })) document.getElementById('team-status').textContent = 'Duplicate Rei converted to shards.';
+}
+
+function toggleTeam() {
+  const details = document.getElementById('team-details');
+  const isOpen = details.classList.toggle('is-open');
+  document.getElementById('team-open').setAttribute('aria-expanded', String(isOpen));
+}
+
+function openGacha() {
+  document.getElementById('gacha-screen').classList.add('is-open');
+  document.getElementById('gacha-close').focus();
+}
+
+function closeGacha() {
+  document.getElementById('gacha-screen').classList.remove('is-open');
+  document.getElementById('gacha-open').focus();
+}
+
+document.addEventListener('keydown', function(event) {
+  if (event.key === 'Escape') closeGacha();
+});
+
+function upgradeCharacter() {
+  if (!adachiOwned || adachiStage > 1) return;
+  if (crystals < 300) {
+    document.getElementById('team-status').textContent = 'You need 300 crystals to upgrade.';
+    return;
+  }
+  crystals -= 300;
+  adachiStage = 2;
+  updateCharacterUI();
+  saveGachaData();
+  document.getElementById('team-status').textContent = 'Upgrade complete! Adachi Rei evolved.';
+  document.getElementById('gacha-status').textContent = 'Featured form updated: Stage 2.';
+}
+window.summonCharacter = summonCharacter;
+window.toggleTeam = toggleTeam;
+window.openGacha = openGacha;
+window.closeGacha = closeGacha;
+window.upgradeCharacter = upgradeCharacter;
+updateCharacterUI();
+showPullResults(0);
+updateBestScoreUI();
+window.recordPersonalBest = recordPersonalBest;
+
+function pickSong(btn, id) {
+  document.querySelectorAll('.song-btn').forEach(function(b) { b.classList.remove('active'); });
+  btn.classList.add('active');
+  selectedSong = id;
+  updateBestScoreUI();
+  customBuf = null;
+}
+window.pickSong = pickSong;
+
+document.getElementById('audio-upload').onchange = async function(e) {
+  const file = e.target.files.item(0);
+  if (!file) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    customBuf = await audioCtx.decodeAudioData(await file.arrayBuffer());
+    document.querySelectorAll('.song-btn').forEach(function(b) { b.classList.remove('active'); });
+  } catch (err) {
+    customBuf = null;
+    alert('Could not load this audio file.');
+  }
+};
+
+document.getElementById('editor-music').onchange = async function(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') await audioCtx.resume();
+    editorMusicBuf = await audioCtx.decodeAudioData(await file.arrayBuffer());
+    editorMusicName = file.name;
+    document.getElementById('editor-music-name').textContent = file.name;
+  } catch (err) {
+    editorMusicBuf = null;
+    document.getElementById('editor-music-name').textContent = 'Format not supported';
+    alert('This browser could not decode that audio format. Try MP3, WAV, OGG, or M4A/AAC.');
+  }
+};
+
+function makeNotes(id) {
+  const seed = id === 'intense' ? 200 : id === 'sayonara' ? 125 : id === 'badapple' ? 138 : id === 'poempanic' ? 229 : 200;
+  let randomState = seed * 9301 + 49297;
+  const random = function() {
+    randomState = (randomState * 9301 + 49297) % 233280;
+    return randomState / 233280;
+  };
+
+  const profiles = {
+    intense: { count: 110, start: 2.0, interval: 0.30, fastAt: 30, fastEnd: 85, fastInterval: 0.15, base: [523, 587, 659, 784, 880, 1046], flickChance: 0.18, drums: 'Miku Burst' },
+    sayonara: { count: 70, start: 2.0, interval: 0.48, fastAt: 35, fastEnd: 70, fastInterval: 0.24, base: [659, 587, 523, 494, 523, 659, 784, 659], flickChance: 0.20, drums: 'Glitch Waltz' },
+    badapple: { count: 84, start: 2.0, interval: 0.22, fastAt: 20, fastEnd: 84, fastInterval: 0.22, base: [330, 370, 392, 440, 494, 659, 587, 494], flickChance: 0.14, drums: 'Bad Apple Riff' },
+    poempanic: { count: 230, start: 2.0, interval: 0.24, fastAt: 45, fastEnd: 180, fastInterval: 0.12, base: [622, 739, 831, 932, 740, 554, 659, 880], flickChance: 0.24, drums: 'Poem Panic' }
+  };
+
+  const profile = profiles[id] || profiles.intense;
+  const out = [];
+  let time = profile.start;
+  let previousLane = -1;
+
+  for (let i = 0; i < profile.count; i++) {
+    const intenseSection = i >= profile.fastAt && i < profile.fastEnd;
+    let lane;
+
+    if (i === 0) {
+      lane = Math.floor(random() * 4);
+    } else if (random() < (intenseSection ? 0.48 : 0.25)) {
+      lane = (previousLane + 1 + Math.floor(random() * 3)) % 4;
+    } else {
+      lane = Math.floor(random() * 4);
+    }
+
+    // Avoid the most repetitive sections; preserve a little song-specific character.
+    if (lane === previousLane && random() < 0.55) lane = (lane + 1 + Math.floor(random() * 3)) % 4;
+
+    const patternLift = (i % 8) * 0.015;
+    const baseFrequency = profile.base[(i + Math.floor(random() * 2)) % profile.base.length];
+    const flick = random() < profile.flickChance || (intenseSection && i % 11 === 0);
+    const hold = i > 8 && i % 8 === 0;
+
+    out.push({
+      time: time + (id === 'sayonara' ? Math.sin(i * 0.7) * 0.018 : patternLift),
+      lane,
+      hold,
+      duration: hold ? (intenseSection ? 1.35 : 1.10) : 0,
+      holdHit: false,
+      holdHeld: false,
+      flick,
+      freq: baseFrequency * (intenseSection ? 1.12 : 1),
+      hit: false,
+      bg: false
+    });
+
+    previousLane = lane;
+    time += intenseSection ? profile.fastInterval : profile.interval;
+  }
+
+  console.log(profile.drums + ' generated ' + out.length + ' notes');
+  return out;
+}
+
+function playTone(freq, flick, vol) {
+  if (!audioCtx || customBuf) return;
+  const now = audioCtx.currentTime;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = flick ? 'sawtooth' : 'triangle';
+  osc.frequency.setValueAtTime(freq, now);
+  if (flick) osc.frequency.exponentialRampToValueAtTime(freq * 1.4, now + 0.12);
+  gain.gain.setValueAtTime(vol, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start(now);
+  osc.stop(now + 0.19);
+}
+
+function playMusicTone(freq, duration, volume, type) {
+  if (!audioCtx) return;
+  const now = audioCtx.currentTime;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = type || 'triangle';
+  osc.frequency.setValueAtTime(freq, now);
+  gain.gain.setValueAtTime(volume, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+  osc.connect(gain);
+  gain.connect(musicGain);
+  osc.start(now);
+  osc.stop(now + duration);
+  musicNodes.push(osc);
+}
+
+function stopLevelMusic() {
+  if (musicTimer) clearInterval(musicTimer);
+  musicTimer = null;
+  musicNodes.forEach(function(node) { try { node.stop(); } catch (e) {} });
+  musicNodes = [];
+  if (musicGain) { try { musicGain.disconnect(); } catch (e) {} }
+  musicGain = null;
+}
+
+function startLevelMusic(id, customBpm) {
+  stopLevelMusic();
+  if (!audioCtx) return;
+  musicGain = audioCtx.createGain();
+  musicGain.gain.value = 0.34;
+  musicGain.connect(audioCtx.destination);
+
+  const music = {
+    intense: { bpm: 200, notes: [523, 659, 784, 659, 587, 784, 880, 784], bass: 131 },
+    sayonara: { bpm: 125, notes: [523, 659, 587, 494, 523, 784, 659, 587], bass: 110 },
+    badapple: { bpm: 138, notes: [330, 392, 440, 494, 440, 392, 370, 330], bass: 82 },
+    poempanic: { bpm: 250, notes: [622, 739, 831, 932, 740, 554, 659, 880], bass: 156 }
+  }[id] || { bpm: 200, notes: [523, 659, 784, 659], bass: 131 };
+
+  const beat = 60 / (customBpm || music.bpm);
+  let step = 0;
+  musicTimer = setInterval(function() {
+    const freq = music.notes[step % music.notes.length];
+    playMusicTone(freq, Math.min(beat * 0.8, 0.28), step % 2 === 0 ? 0.055 : 0.035, step % 4 === 0 ? 'sawtooth' : 'triangle');
+    if (step % 4 === 0) playMusicTone(music.bass * (step % 8 === 0 ? 1 : 1.5), beat * 1.8, 0.075, 'square');
+    step++;
+  }, beat * 500);
+}
+
+function startGame() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  document.getElementById('menu').style.display = 'none';
+  document.getElementById('game').style.display = 'grid';
+  score = 0; combo = 0; judgeTxt = '';
+  flash = new Array(0, 0, 0, 0);
+  heldKeys = new Array(false, false, false, false);
+  document.getElementById('score').textContent = '0';
+  document.getElementById('ability-alert').textContent = '';
+
+  if (customBuf && selectedSong !== 'custom') {
+    if (customSrc) { try { customSrc.stop(); } catch (e) {} }
+    notes = new Array();
+    for (let t = 2.0, i = 0; t < customBuf.duration - 1; t += 0.3, i++) {
+      const hold = i > 8 && i % 8 === 0;
+      notes.push({ time: t, lane: (i * 3) % 4, hold, duration: hold ? 1.20 : 0, holdHit: false, holdHeld: false, flick: i % 7 === 0, freq: 440, hit: false, bg: false });
+    }
+    customSrc = audioCtx.createBufferSource();
+    customSrc.buffer = customBuf;
+    customSrc.connect(audioCtx.destination);
+    customSrc.start(0);
+  } else if (selectedSong === 'custom') {
+    notes = customChart.map(function(n) { return Object.assign({}, n); });
+    if (customBuf) {
+      if (customSrc) { try { customSrc.stop(); } catch (e) {} }
+      customSrc = audioCtx.createBufferSource();
+      customSrc.buffer = customBuf;
+      customSrc.connect(audioCtx.destination);
+      customSrc.start(0);
+    }
+  } else if (selectedSong === 'poempanic') {
+    notes = makeNotes('poempanic');
+  } else {
+    notes = makeNotes(selectedSong);
+  }
+
+  if (selectedSong === 'poempanic') {
+    const poemAudio = document.getElementById('poem-panic-audio');
+    poemAudio.currentTime = 0;
+    poemAudio.play().catch(function() {});
+  }
+
+  resetHealth();
+  startTime = audioCtx.currentTime;
+  nextAbilityTime = getOwnedCharacters().length ? 6 + Math.random() * 8 : Infinity;
+  missShieldUntil = 0;
+  missShieldReduction = 0;
+  abilityAlertUntil = 0;
+  playing = true;
+  requestAnimationFrame(loop);
+  if (selectedSong === 'custom') {
+    const customBpm = +document.getElementById('level-bpm').value || 140;
+    stopLevelMusic();
+    startLevelMusic('custom', customBpm);
+  } else {
+    startLevelMusic(selectedSong);
+  }
+}
+window.startGame = startGame;
+
+function stopGame() {
+  recordPersonalBest(score, selectedSong);
+  playing = false;
+  const poemAudio = document.getElementById('poem-panic-audio');
+  poemAudio.pause();
+  poemAudio.currentTime = 0;
+  if (customSrc) { try { customSrc.stop(); } catch (e) {} customSrc = null; }
+  document.getElementById('game').style.display = 'none';
+  document.getElementById('menu').style.display = 'grid';
+  heldKeys = new Array(false, false, false, false);
+  stopLevelMusic();
+}
+window.stopGame = stopGame;
+
+// Use explicit global handlers as a fallback for local-file browser restrictions.
+document.getElementById('start-btn').onclick = startGame;
+document.getElementById('quit-btn').onclick = stopGame;
+document.getElementById('create-btn').onclick = openEditor;
+
+function hitLane(lane) {
+  flash.splice(lane, 1, 1);
+  heldKeys.splice(lane, 1, true);
+  const now = audioCtx.currentTime - startTime;
+  const n = notes.find(function(x) { return !x.hit && x.lane === lane && Math.abs(x.time - now) <= 0.18; });
+  if (!n) return;
+  const d = Math.abs(n.time - now);
+  if (n.hold) {
+    n.holdHit = true;
+    n.holdHeld = true;
+  } else {
+    n.hit = true;
+  }
+  if (!n.bg) { n.bg = true; playTone(n.freq, n.flick, 0.15); }
+  combo++;
+  const activeCharacter = getActiveCharacter();
+  const ability = activeCharacter ? activeCharacter.ability : {};
+  let healing = 0;
+  if (d <= 0.05) { judgeTxt = 'PERFECT'; judgeCol = '#33ddff'; score += 1000 + combo * 10; healing += ability.perfectHeal || 0; }
+  else if (d <= 0.11) { judgeTxt = 'GREAT'; judgeCol = '#ff77cc'; score += 700 + combo * 5; healing += ability.greatHeal || 0; }
+  else { judgeTxt = 'GOOD'; judgeCol = '#66ff99'; score += 400; }
+  if (n.flick) healing += ability.flickHeal || 0;
+  restoreHealth(healing);
+  judgeTime = 0.4;
+  document.getElementById('score').textContent = score;
+}
+
+window.onkeydown = function(e) {
+  if (!playing || e.repeat) return;
+  const lane = KEYS.indexOf(e.code);
+  if (lane !== -1) hitLane(lane);
+};
+
+window.onkeyup = function(e) {
+  const lane = KEYS.indexOf(e.code);
+  if (lane !== -1) heldKeys.splice(lane, 1, false);
+};
+
+c.onpointerdown = function(e) {
+  if (!playing) return;
+  const rect = c.getBoundingClientRect();
+  const lane = Math.floor((e.clientX - rect.left) / (rect.width / 4));
+  if (lane >= 0 && lane < 4) {
+    c.setPointerCapture(e.pointerId);
+    hitLane(lane);
+  }
+};
+
+c.onpointerup = function(e) {
+  const rect = c.getBoundingClientRect();
+  const lane = Math.floor((e.clientX - rect.left) / (rect.width / 4));
+  if (lane >= 0 && lane < 4) heldKeys.splice(lane, 1, false);
+  try { c.releasePointerCapture(e.pointerId); } catch (err) {}
+};
+
+c.onpointercancel = function() {
+  heldKeys = new Array(false, false, false, false);
+};
+
+window.onblur = function() {
+  heldKeys = new Array(false, false, false, false);
+};
+
+function loop() {
+  if (!playing) return;
+  const now = audioCtx.currentTime - startTime;
+  if (now >= nextAbilityTime) activateRandomAbility(now);
+  if (abilityAlertUntil && now >= abilityAlertUntil) {
+    document.getElementById('ability-alert').textContent = '';
+    abilityAlertUntil = 0;
+  }
+  const speed = noteSpeed * 75;
+  ctx.clearRect(0, 0, 400, 700);
+
+  const bg = ctx.createLinearGradient(0, 0, 0, 700);
+  bg.addColorStop(0, '#35102f');
+  bg.addColorStop(0.55, '#6d1f58');
+  bg.addColorStop(1, '#b83a7d');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, 400, 700);
+
+  for (let i = 0; i < 4; i++) {
+    ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+    ctx.strokeRect(i * LANE_W, 0, LANE_W, 700);
+    const fl = flash.at(i);
+    if (fl > 0) {
+      ctx.fillStyle = 'rgba(255,105,180,' + (fl * 0.30) + ')';
+      ctx.fillRect(i * LANE_W, HIT_Y - 180, LANE_W, 180);
+      flash.splice(i, 1, Math.max(0, fl - 0.08));
+    }
+    ctx.fillStyle = '#8fa4c8';
+    ctx.font = 'bold 18px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(LABELS.at(i), i * LANE_W + 50, HIT_Y + 45);
+  }
+
+  ctx.fillStyle = '#ff92c8';
+  ctx.fillRect(0, HIT_Y - 3, 400, 6);
+
+  let left = 0;
+  for (let i = 0; i < notes.length; i++) {
+    const n = notes.at(i);
+
+    if (n.hold && n.holdHit) {
+      if (n.holdHeld && !heldKeys[n.lane]) {
+        n.holdHeld = false;
+        n.hit = true;
+        combo = 0;
+        judgeTxt = 'MISS';
+        judgeCol = '#ff4444'; judgeTime = 0.4;
+        if (applyMissDamage()) return;
+      } else if (n.holdHeld && now >= n.time + n.duration) {
+        n.hit = true;
+        n.holdHeld = false;
+        combo++;
+        score += 500 + combo * 5;
+        judgeTxt = 'PERFECT'; judgeCol = '#33ddff'; judgeTime = 0.4;
+        const activeCharacter = getActiveCharacter();
+        restoreHealth(activeCharacter ? activeCharacter.ability.holdHeal || 0 : 0);
+        document.getElementById('score').textContent = score;
+      }
+    }
+
+    if (n.hit) continue;
+    if (now - n.time > 0.18) {
+
+      n.hit = true;
+      combo = 0;
+      judgeTxt = 'MISS'; judgeCol = '#ff4444'; judgeTime = 0.4;
+      if (applyMissDamage()) return;
+      continue;
+    }
+    left++;
+
+    if (n.hold) {
+      const headY = HIT_Y - (n.time - now) * speed;
+      const endY = HIT_Y - (n.time + n.duration - now) * speed;
+      ctx.fillStyle = n.holdHit && heldKeys[n.lane] ? '#ff55b8' : '#d88cff';
+      ctx.shadowColor = n.holdHit && heldKeys[n.lane] ? '#ff55b8' : 'transparent';
+           ctx.shadowBlur = n.holdHit && heldKeys[n.lane] ? 18 : 0;
+      ctx.fillRect(n.lane * LANE_W + 18, Math.min(headY, endY) - 9, LANE_W - 36, Math.abs(endY - headY) + 18);
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(n.lane * LANE_W + 24, headY - 9, LANE_W - 48, 18);
+    } else {
+      const y = HIT_Y - (n.time - now) * speed;
+      if (y < -30 || y > 730) continue;
+      ctx.fillStyle = n.flick ? '#ffd1e8' : '#ff69b4';
+      ctx.fillRect(n.lane * LANE_W + 8, y - 9, LANE_W - 16, 18);
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(n.lane * LANE_W + 14, y - 2, LANE_W - 28, 4);
+    }
+  }
+
+  if (combo > 1) {
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 40px sans-serif';
+    ctx.fillText(combo, 200, 220);
+  }
+  if (judgeTime > 0) {
+    ctx.fillStyle = judgeCol;
+    ctx.font = 'bold 24px sans-serif';
+    ctx.fillText(judgeTxt, 200, HIT_Y - 50);
+    judgeTime -= 0.016;
+  }
+
+  if (left === 0 && now > 3) {
+    const grade = getScoreGrade(score);
+    recordPersonalBest(score, selectedSong);
+    ctx.fillStyle = 'rgba(11,14,23,0.9)';
+    ctx.fillRect(0, 0, 400, 700);
+    ctx.fillStyle = '#33ddff';
+    ctx.font = 'bold 32px sans-serif';
+    ctx.fillText('SHOW CLEAR!  ' + grade, 200, 320);
+    ctx.fillStyle = '#fff';
+    ctx.font = '20px sans-serif';
+    ctx.fillText('Score: ' + score, 200, 365);
+return;
+}
+requestAnimationFrame(loop);
+}
+
+function getScoreGrade(finalScore) {
+  if (finalScore >= 8000) return 'S';
+  if (finalScore >= 6000) return 'A';
+  if (finalScore >= 5000) return 'B';
+  if (finalScore >= 1000) return 'C';
+  return 'D';
+}
+window.getScoreGrade = getScoreGrade;
+
+function openEditor() {
+  document.getElementById('editor').style.display = 'block';
+  refreshChartList();
+  refreshEditorGrid();
+}
+
+function closeEditor() {
+  if (typeof stopEditorPreview === 'function') stopEditorPreview();
+  document.getElementById('editor').style.display = 'none';
+}
+
+function refreshChartList() {
+  const list = document.getElementById('chart-list');
+  if (!customChart.length) { list.textContent = 'No notes yet.'; return; }
+  list.innerHTML = customChart.map(function(n, i) {
+    return (i + 1) + '. ' + n.time.toFixed(1) + 's — Lane ' + (n.lane + 1) + (n.duration ? ' — Hold ' + n.duration.toFixed(1) + 's' : '');
+  }).join('<br>');
+}
+
+function addChartNote() {
+  const lane = +document.getElementById('level-lane').value;
+  const time = +document.getElementById('level-time').value;
+  const duration = +document.getElementById('level-duration').value;
+  customChart.push({ time, lane, hold: duration > 0, duration, holdHit: false, holdHeld: false, flick: false, freq: 440 + lane * 55, hit: false, bg: false });
+  customChart.sort(function(a, b) { return a.time - b.time; });
+  refreshChartList();
+  refreshEditorGrid();
+}
+
+function removeLastNote() { customChart.pop(); refreshChartList(); refreshEditorGrid(); }
+
+function saveCustomLevel() {
+  if (!customChart.length) { alert('Add at least one note first.'); return; }
+  stopEditorPreview();
+  closeEditor();
+  customBuf = editorMusicBuf;
+  selectedSong = 'custom';
+  document.querySelectorAll('.song-btn').forEach(function(b) { b.classList.remove('active'); });
+  startGame();
+}
+window.openEditor = openEditor;
+window.closeEditor = closeEditor;
+window.addChartNote = addChartNote;
+window.removeLastNote = removeLastNote;
+window.saveCustomLevel = saveCustomLevel;
+
+function refreshEditorGrid() {
+  document.querySelectorAll('.lane-column').forEach(function(column, lane) {
+    column.querySelectorAll('.editor-note').forEach(function(note) { note.remove(); });
+
+    column.onclick = function(event) {
+      if (event.target.classList.contains('editor-note')) return;
+      const columnRect = column.getBoundingClientRect();
+      const chartGrid = document.getElementById('chart-grid');
+      const clickOffset = event.clientY - columnRect.top + chartGrid.scrollTop;
+      const time = Math.max(0, (clickOffset - 34) / 42);
+
+      document.getElementById('level-lane').value = String(lane);
+      document.getElementById('level-time').value = time.toFixed(1);
+      addChartNote();
+    };
+
+    customChart.filter(function(n) { return n.lane === lane; }).forEach(function(n) {
+      const el = document.createElement('div');
+      el.className = 'editor-note' + (n.hold ? ' hold' : '');
+      el.textContent = n.time.toFixed(1) + 's';
+      el.style.top = (34 + n.time * 42) + 'px';
+      if (n.hold) el.style.height = Math.max(22, n.duration * 42) + 'px';
+      el.onclick = function(event) {
+        event.stopPropagation();
+        const index = customChart.indexOf(n);
+        if (index !== -1) customChart.splice(index, 1);
+        refreshChartList();
+        refreshEditorGrid();
+      };
+      column.appendChild(el);
+    });
+  });
+}
+
+let editorPreviewActive = false;
+let editorPreviewFrame = 0;
+
+function stopEditorPreview() {
+  editorPreviewActive = false;
+  if (editorPreviewFrame) cancelAnimationFrame(editorPreviewFrame);
+  editorPreviewFrame = 0;
+  if (editorPreviewSrc) {
+    try { editorPreviewSrc.stop(); } catch (err) {}
+    editorPreviewSrc = null;
+  }
+  const overlay = document.getElementById('editor-preview');
+  if (overlay) overlay.classList.remove('is-open');
+  const button = document.getElementById('preview-btn');
+  if (button) button.textContent = 'PREVIEW';
+}
+
+function drawEditorPreview(now) {
+  if (!editorPreviewActive) return;
+  const canvas = document.getElementById('editor-preview-canvas');
+  const previewCtx = canvas.getContext('2d');
+  const hitY = 605;
+  const laneWidth = 100;
+  const speed = noteSpeed * 75;
+
+  previewCtx.clearRect(0, 0, 400, 700);
+  const background = previewCtx.createLinearGradient(0, 0, 0, 700);
+  background.addColorStop(0, '#35102f');
+  background.addColorStop(0.55, '#6d1f58');
+  background.addColorStop(1, '#b83a7d');
+  previewCtx.fillStyle = background;
+  previewCtx.fillRect(0, 0, 400, 700);
+
+  for (let lane = 0; lane < 4; lane++) {
+    previewCtx.strokeStyle = 'rgba(255,255,255,0.12)';
+    previewCtx.strokeRect(lane * laneWidth, 0, laneWidth, 700);
+    previewCtx.fillStyle = '#f9e8f2';
+    previewCtx.font = 'bold 18px "Fredoka One", sans-serif';
+    previewCtx.textAlign = 'center';
+    previewCtx.fillText(String(lane + 1), lane * laneWidth + 50, hitY + 45);
+  }
+  previewCtx.fillStyle = '#ff92c8';
+  previewCtx.fillRect(0, hitY - 3, 400, 6);
+
+  let unhitCount = 0;
+  customChart.forEach(function(note) {
+    if (now >= note.time - 0.035 && now <= note.time + 0.035) {
+      previewCtx.fillStyle = 'rgba(51,221,255,0.34)';
+      previewCtx.fillRect(note.lane * laneWidth, hitY - 180, laneWidth, 180);
+    }
+
+    if (now > note.time + 0.18) return;
+    if (now >= note.time + (note.duration || 0)) unhitCount++;
+    else unhitCount++;
+
+    if (note.hold) {
+      const headY = hitY - (note.time - now) * speed;
+      const endY = hitY - (note.time + note.duration - now) * speed;
+      const active = now >= note.time && now < note.time + note.duration;
+      previewCtx.fillStyle = active ? '#ff55b8' : '#d88cff';
+      previewCtx.shadowColor = active ? '#ff55b8' : 'transparent';
+      previewCtx.shadowBlur = active ? 18 : 0;
+      previewCtx.fillRect(note.lane * laneWidth + 18, Math.min(headY, endY) - 9, laneWidth - 36, Math.abs(endY - headY) + 18);
+      previewCtx.shadowBlur = 0;
+      previewCtx.fillStyle = '#fff';
+      previewCtx.fillRect(note.lane * laneWidth + 24, headY - 9, laneWidth - 48, 18);
+    } else {
+      const y = hitY - (note.time - now) * speed;
+      if (y < -30 || y > 730) return;
+      previewCtx.fillStyle = '#ffd1e8';
+      previewCtx.fillRect(note.lane * laneWidth + 8, y - 9, laneWidth - 16, 18);
+      previewCtx.fillStyle = '#fff';
+      previewCtx.fillRect(note.lane * laneWidth + 14, y - 2, laneWidth - 28, 4);
+    }
+  });
+
+  previewCtx.fillStyle = '#33ddff';
+  previewCtx.font = 'bold 24px "Fredoka One", sans-serif';
+  previewCtx.textAlign = 'center';
+  previewCtx.fillText('PERFECT', 200, hitY - 50);
+
+  const lastTime = customChart.reduce(function(latest, note) {
+    return Math.max(latest, note.time + (note.duration || 0));
+  }, 0);
+  document.getElementById('editor-preview-time').textContent = now.toFixed(1) + 's';
+
+  if (now <= lastTime + 1) {
+    editorPreviewFrame = requestAnimationFrame(function() {
+      const elapsed = editorPreviewSrc
+        ? Math.max(0, audioCtx.currentTime - editorPreviewStart)
+        : (performance.now() - editorPreviewStart) / 1000;
+      drawEditorPreview(elapsed);
+    });
+  } else {
+    stopEditorPreview();
+  }
+}
+
+function toggleEditorPreview() {
+  if (editorPreviewActive) {
+    stopEditorPreview();
+    return;
+  }
+  if (!customChart.length) {
+    alert('Add at least one note before previewing.');
+    return;
+  }
+
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+
+  const overlay = document.getElementById('editor-preview');
+  overlay.classList.add('is-open');
+  document.getElementById('preview-btn').textContent = 'STOP';
+  editorPreviewActive = true;
+
+  if (editorMusicBuf) {
+    if (editorPreviewSrc) { try { editorPreviewSrc.stop(); } catch (err) {} }
+    editorPreviewSrc = audioCtx.createBufferSource();
+    editorPreviewSrc.buffer = editorMusicBuf;
+    editorPreviewSrc.connect(audioCtx.destination);
+    editorPreviewStart = audioCtx.currentTime;
+    editorPreviewSrc.onended = function() { stopEditorPreview(); };
+    editorPreviewSrc.start(0);
+  } else {
+    editorPreviewSrc = null;
+    editorPreviewStart = performance.now();
+  }
+
+  drawEditorPreview(0);
+}
+window.toggleEditorPreview = toggleEditorPreview;
+window.toggleEditorPreview = toggleEditorPreview;
+</script>
 </body>
 </html>
