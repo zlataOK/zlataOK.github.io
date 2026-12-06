@@ -128,6 +128,7 @@
   #editor button { background: #67d7f7; color: #17233e; border: none; border-radius: 6px; padding: 8px 11px; cursor: pointer; font-weight: bold; }
   #editor button.pink { background: #ff87c3; }
   #editor button.danger { background: #ff6f78; }
+  #sus-import-status { color: #bdeeff; font-size: 11px; }
   #editor-body { height: calc(100% - 72px); display: grid; grid-template-columns: 210px 1fr 220px; }
   #editor-tools, #editor-info { padding: 14px; background: rgba(9, 14, 31, .72); border-right: 1px solid #49617d; }
   #editor-info { border-right: none; border-left: 1px solid #49617d; }
@@ -208,8 +209,11 @@
       <label>BPM <input id="level-bpm" type="number" min="60" max="300" value="140"></label>
       <input id="editor-music" type="file" accept="audio/*,.mp3,.wav,.ogg,.opus,.m4a,.aac,.flac,.weba,.wma,.aiff,.aif,.caf" hidden>
       <button onclick="document.getElementById('editor-music').click()">ADD MUSIC</button>
+      <input id="sus-import" type="file" accept=".sus,text/plain" hidden>
+      <button onclick="document.getElementById('sus-import').click()">IMPORT .SUS</button>
       <button id="preview-btn" onclick="toggleEditorPreview()">PREVIEW</button>
       <span id="editor-music-name" style="font-size:12px;color:#bdeeff">No music</span>
+      <span id="sus-import-status" role="status" aria-live="polite"></span>
       <button class="pink" onclick="saveCustomLevel()">SAVE &amp; PLAY</button>
       <button onclick="closeEditor()">CLOSE</button>
     </div>
@@ -1168,6 +1172,135 @@ function addChartNote() {
   refreshChartList();
   refreshEditorGrid();
 }
+
+function parseSusLevel(source) {
+  const lines = source.split(/\r?\n/);
+  const bpmDefinitions = new Map();
+  const measureScales = new Map();
+  const rawEvents = [];
+  const tempoEvents = [];
+  let title = '';
+  let initialBpm = 120;
+  let maxMeasure = 0;
+  let unsupportedEvents = 0;
+
+  lines.forEach(function(line) {
+    const trimmed = line.trim();
+    let match = trimmed.match(/^#TITLE\s*:\s*(.*?)\s*$/i);
+    if (match) { title = match[1]; return; }
+    match = trimmed.match(/^#BPM\s*:\s*([\d.]+)/i);
+    if (match) { initialBpm = Number(match[1]); return; }
+    match = trimmed.match(/^#BPM([0-9A-Z]{2})\s*:\s*([\d.]+)/i);
+    if (match) { bpmDefinitions.set(match[1].toUpperCase(), Number(match[2])); return; }
+
+    match = trimmed.match(/^#(\d{3})(\d{2})\s*:\s*(.*?)\s*$/i);
+    if (!match) return;
+    const measure = Number(match[1]);
+    const channel = match[2];
+    const data = match[3].replace(/\s/g, '');
+    maxMeasure = Math.max(maxMeasure, measure);
+
+    if (channel === '02') {
+      const scale = Number(data);
+      if (Number.isFinite(scale) && scale > 0) measureScales.set(measure, scale);
+      return;
+    }
+    if (data.length % 2 !== 0) return;
+    const cells = data.match(/.{2}/g) || [];
+    cells.forEach(function(value, index) {
+      if (value === '00') return;
+      const position = index / cells.length;
+      if (channel === '08') {
+        const bpm = bpmDefinitions.get(value.toUpperCase());
+        if (bpm > 0) tempoEvents.push({ measure, position, bpm });
+      } else if ((channel[0] === '1' || channel[0] === '2') && /^[1-4]$/.test(channel[1])) {
+        rawEvents.push({ type: channel[0] === '1' ? 'tap' : 'hold', lane: Number(channel[1]) - 1, id: value.toUpperCase(), measure, position });
+      } else if (/^[1-9]$/.test(channel[0]) && /^[1-9]$/.test(channel[1])) {
+        unsupportedEvents++;
+      }
+    });
+  });
+
+  if (!Number.isFinite(initialBpm) || initialBpm <= 0) throw new Error('The SUS file has no valid initial BPM.');
+
+  const measureStarts = new Map();
+  let beatCursor = 0;
+  for (let measure = 0; measure <= maxMeasure; measure++) {
+    measureStarts.set(measure, beatCursor);
+    beatCursor += 4 * (measureScales.get(measure) || 1);
+  }
+  rawEvents.forEach(function(event) {
+    event.beat = (measureStarts.get(event.measure) || 0) + event.position * 4 * (measureScales.get(event.measure) || 1);
+  });
+  tempoEvents.forEach(function(event) {
+    event.beat = (measureStarts.get(event.measure) || 0) + event.position * 4 * (measureScales.get(event.measure) || 1);
+  });
+
+  const tempos = [{ beat: 0, bpm: initialBpm }].concat(tempoEvents).sort(function(a, b) { return a.beat - b.beat; });
+  function beatToSeconds(targetBeat) {
+    let seconds = 0;
+    let previousBeat = 0;
+    let bpm = initialBpm;
+    tempos.forEach(function(event) {
+      if (event.beat <= 0) { bpm = event.bpm; return; }
+      if (event.beat >= targetBeat) return;
+      seconds += (event.beat - previousBeat) * 60 / bpm;
+      previousBeat = event.beat;
+      bpm = event.bpm;
+    });
+    return seconds + (targetBeat - previousBeat) * 60 / bpm;
+  }
+
+  const notes = rawEvents.filter(function(event) { return event.type === 'tap'; }).map(function(event) {
+    return { time: beatToSeconds(event.beat), lane: event.lane, hold: false, duration: 0 };
+  });
+  const holdsById = new Map();
+  rawEvents.filter(function(event) { return event.type === 'hold'; }).forEach(function(event) {
+    const key = event.lane + ':' + event.id;
+    if (!holdsById.has(key)) holdsById.set(key, []);
+    holdsById.get(key).push(event);
+  });
+  let unmatchedHolds = 0;
+  holdsById.forEach(function(events) {
+    events.sort(function(a, b) { return a.beat - b.beat; });
+    for (let index = 0; index + 1 < events.length; index += 2) {
+      const start = events[index];
+      const end = events[index + 1];
+      if (end.beat <= start.beat) { unmatchedHolds++; continue; }
+      const startTime = beatToSeconds(start.beat);
+      notes.push({ time: startTime, lane: start.lane, hold: true, duration: beatToSeconds(end.beat) - startTime });
+    }
+    if (events.length % 2) unmatchedHolds++;
+  });
+  if (!notes.length) throw new Error('No supported four-lane tap or paired hold notes were found.');
+  notes.sort(function(a, b) { return a.time - b.time; });
+  return { title, bpm: initialBpm, notes, unmatchedHolds, unsupportedEvents };
+}
+
+async function importSusFile(file) {
+  const status = document.getElementById('sus-import-status');
+  if (!file) return;
+  try {
+    const imported = parseSusLevel(await file.text());
+    customChart = imported.notes.map(function(note) {
+      return Object.assign(note, { holdHit: false, holdHeld: false, flick: false, freq: 440 + note.lane * 55, hit: false, bg: false });
+    });
+    if (imported.title) document.getElementById('level-name').value = imported.title;
+    document.getElementById('level-bpm').value = imported.bpm;
+    refreshChartList();
+    refreshEditorGrid();
+    status.textContent = 'Imported ' + customChart.length + ' notes · tap/hold channels only'
+      + (imported.unsupportedEvents ? ' · ' + imported.unsupportedEvents + ' unsupported markers skipped' : '')
+      + (imported.unmatchedHolds ? ' · ' + imported.unmatchedHolds + ' unmatched hold markers skipped' : '');
+  } catch (error) {
+    status.textContent = error.message || 'Could not import this SUS file.';
+  }
+}
+
+document.getElementById('sus-import').addEventListener('change', function(event) {
+  importSusFile(event.target.files[0]);
+  event.target.value = '';
+});
 
 function removeLastNote() { customChart.pop(); refreshChartList(); refreshEditorGrid(); }
 
